@@ -119,7 +119,6 @@ const job = editor.querySelector("#demo-job");
 const company = editor.querySelector("#demo-company");
 const state = editor.querySelector("#demo-state");
 let resume = JSON.parse(source.value);
-let pinned = false;
 
 function markActive(buttons, selectedButton) {
   for (const button of buttons) button.setAttribute("aria-pressed", String(button === selectedButton));
@@ -138,7 +137,6 @@ function displayMode(mode) {
   themeRail.inert = sourceMode;
   paper.hidden = sourceMode;
   jsonView.hidden = !sourceMode;
-  pinned = false;
   displayForm(false);
   if (sourceMode) {
     highlight.scrollTop = source.scrollTop;
@@ -216,7 +214,7 @@ function writeWork(key, value) {
 
 const notes = {
   source: tr("编辑姓名、职位或机构，再切回预览看变化。桌面版使用 ⌘ / 或 Ctrl /，也支持 JSON Resume Schema 校验。", "Edit the name, position or company, then switch back to preview. The desktop app supports ⌘ / or Ctrl / and validates against JSON Resume Schema."),
-  paper: tr("把鼠标移到工作经历上。表单淡入，移开后回到干净纸面。也可以点击工作经历打开表单。", "Hover over Experience to reveal the form. Move away to return to the page, or click an entry to open the form."),
+  paper: tr("点击工作经历打开表单。点击框外收起，修改会保留。", "Click Experience to open the form. Click outside to close it and keep your edits."),
   themes: tr("把鼠标移到知白、青禾或墨序上。移开恢复已选主题，点击后才应用。", "Hover over White Space, Green Grain or Ink Ledger. Move away to restore the selected theme, or click to keep it."),
 };
 
@@ -237,10 +235,6 @@ for (const button of steps) {
     markActive(steps, button);
     showDemoNote(step);
     displayMode(step === "source" ? "source" : "paper");
-    if (step === "paper") {
-      pinned = true;
-      displayForm(true);
-    }
     if (step === "themes") {
       themeRail.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
     }
@@ -255,21 +249,12 @@ for (const button of modeButtons) {
     displayMode(mode);
   });
 }
-experience.addEventListener("pointerenter", event => {
-  if (event.pointerType === "mouse") displayForm(true);
-});
-experience.addEventListener("pointerleave", event => {
-  if (event.pointerType === "mouse") {
-    pinned = false;
-    if (!form.contains(document.activeElement)) displayForm(false);
+document.addEventListener("click", event => {
+  if (!form.inert) {
+    if (!form.contains(event.target)) displayForm(false);
+  } else if (!paper.hidden && experience.contains(event.target)) {
+    displayForm(true);
   }
-});
-form.addEventListener("focusout", event => {
-  if (!form.contains(event.relatedTarget) && !experience.matches(":hover") && !pinned) displayForm(false);
-});
-toggle.addEventListener("click", () => {
-  pinned = !pinned;
-  displayForm(pinned);
 });
 editor.addEventListener("keydown", event => {
   if ((event.metaKey || event.ctrlKey) && event.key === "/") {
@@ -279,7 +264,6 @@ editor.addEventListener("keydown", event => {
     button.click();
     if (to === "paper") button.focus({ preventScroll: true });
   } else if (event.key === "Escape" && !form.inert) {
-    pinned = false;
     displayForm(false);
     toggle.focus({ preventScroll: true });
   }
