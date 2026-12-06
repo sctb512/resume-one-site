@@ -18,6 +18,7 @@ let selectedTheme = root.dataset.siteTheme;
 let requestedTheme = selectedTheme;
 let displayedTheme;
 let restoreTimer;
+let previewTimer;
 const themeSample = document.querySelector("#theme-sample");
 const sampleCaption = document.querySelector("#theme-sample-caption");
 const motionImage = document.querySelector("#theme-motion-image");
@@ -50,9 +51,14 @@ reduceMotion.addEventListener("change", ({ matches }) => {
 });
 
 async function showTheme(theme) {
+  clearTimeout(previewTimer);
   clearTimeout(restoreTimer);
   requestedTheme = theme;
   if (!await decodedSamples.get(theme) || requestedTheme !== theme || displayedTheme === theme) return;
+  if (displayedTheme && (displayedTheme === "moxu") !== (theme === "moxu")) {
+    root.classList.add("palette-instant");
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("palette-instant")));
+  }
   displayedTheme = theme;
   root.dataset.siteTheme = theme;
   themeColor.content = themeColors[theme];
@@ -74,10 +80,15 @@ for (const button of themeChoices) {
   const theme = button.dataset.themeChoice;
   button.addEventListener("pointerenter", event => {
     if (event.pointerType !== "mouse") return;
-    showTheme(theme);
+    clearTimeout(restoreTimer);
+    clearTimeout(previewTimer);
+    // Filter a passing pointer without delaying a deliberate preview. Keep the
+    // decoded sheets mounted so a fast change never exposes an empty image.
+    previewTimer = setTimeout(() => showTheme(theme), 40);
   });
   button.addEventListener("pointerleave", event => {
     if (event.pointerType !== "mouse") return;
+    clearTimeout(previewTimer);
     // Keep the preview while the pointer crosses a gap between choices.
     clearTimeout(restoreTimer);
     restoreTimer = setTimeout(() => showTheme(selectedTheme), 120);
@@ -385,9 +396,21 @@ if ("IntersectionObserver" in window && !reduceMotion.matches) {
   const reveal = new IntersectionObserver(entries => {
     for (const { target, isIntersecting } of entries) {
       if (!isIntersecting) continue;
+      target.classList.remove("reveal-pending");
       target.classList.add("revealed");
       reveal.unobserve(target);
     }
-  }, { rootMargin: "0px 0px -12% 0px", threshold: 0.03 });
-  for (const block of document.querySelectorAll("[data-reveal]")) reveal.observe(block);
+  }, { rootMargin: "0px 0px -4% 0px", threshold: 0.02 });
+  for (const block of document.querySelectorAll("[data-reveal]")) {
+    // Content already on screen must not jump back to an animation's first
+    // frame when JS loads, or when returning to a scrolled page from history.
+    if (block.getBoundingClientRect().top < window.innerHeight) continue;
+    block.classList.add("reveal-pending");
+    reveal.observe(block);
+  }
+  reduceMotion.addEventListener("change", ({ matches }) => {
+    if (!matches) return;
+    reveal.disconnect();
+    for (const block of document.querySelectorAll(".reveal-pending")) block.classList.remove("reveal-pending");
+  });
 }
