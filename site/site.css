@@ -96,7 +96,7 @@ button:active, .primary:active { box-shadow: inset 0 0 0 100px #0000000c; }
   align-items: center;
   justify-content: space-between;
   gap: 1.5rem;
-  padding: .9rem clamp(.05rem, 1.55vw, 1.55rem);
+  padding: .9rem 0;
 }
 .masthead {
   position: sticky;
@@ -655,7 +655,7 @@ kbd { font-size: .9em; white-space: nowrap; }
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0 auto;
-  padding: 1.6rem clamp(.15rem, 1.75vw, 1.75rem);
+  padding: 1.6rem 0;
   list-style: none;
   border-top: 1px solid var(--rule);
 }
